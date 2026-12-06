@@ -1,6 +1,8 @@
 # OPay Wrapped
 
-A browser-only starter that turns a selectable-text OPay PDF statement into eight animated portrait stories. Preview the stories, choose a screen, and download that screen as a PNG. Built for personal use first, with a path to letting others test it. No Python server, document upload endpoint, database, account, analytics, CDN fonts, or remote categorization service.
+I originally built OPay Wrapped for my own personal money recap. You’re welcome to try it too. Built by [jedi_dtechmaker](https://www.linkedin.com/in/blessingik).
+
+The app turns a selectable-text OPay PDF statement into eight animated portrait stories. Preview the stories, choose a screen, and download that screen as a PNG. I have no access to your OPay account, PDF, or transactions. Choosing a file reads it locally in your browser; the PDF is not uploaded. There is no backend, document upload endpoint, database, account connection, analytics, CDN fonts, or remote categorization service.
 
 **Status:** working browser app with synthetic PDF tests and an OPay wallet/savings layout adapter checked against a real statement locally. The private statement is not included in the project. Other export versions still need validation. Wallet is the default recap; savings can be selected separately. Headline money totals use the selected account's printed summary when available, while transaction insights use its listed rows. Summary discrepancies stay visible and require explicit acknowledgement before sharing when the quality checks allow it.
 
