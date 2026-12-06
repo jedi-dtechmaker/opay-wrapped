@@ -1,15 +1,15 @@
 import { MAX_BYTES, MAX_FILE_MIB, StatementError, type ProcessingProgress, type WrapResult } from './types';
 import type { TextSpan } from './extraction';
 import { startInactivityWatchdog } from './watchdog';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import './promise-compat';
 
 /** PDF decoding runs in PDF.js's worker; normalization runs in a second worker. */
 export async function parseStatement(file: File, onProgress: (percent: number, details?: ProcessingProgress) => void = () => {}, signal?: AbortSignal): Promise<WrapResult> {
   if (!file.size || file.size > MAX_BYTES) throw new StatementError('file_size', `Choose a non-empty PDF up to ${MAX_FILE_MIB} MiB.`);
   if (!file.name.toLowerCase().endsWith('.pdf')) throw new StatementError('file_type', 'Choose an OPay statement saved as a PDF.');
-  const pdfjs = await import('pdfjs-dist');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-  const pdfPort = new Worker(pdfWorkerUrl, { type: 'module' });
+  const pdfPort = new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' });
   const pdfWorker = pdfjs.PDFWorker.create({ port: pdfPort });
   const normalizer = new Worker(new URL('../workers/extraction.worker.ts', import.meta.url), { type: 'module' });
   let task: ReturnType<typeof pdfjs.getDocument> | undefined;

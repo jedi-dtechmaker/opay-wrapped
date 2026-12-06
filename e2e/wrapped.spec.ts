@@ -23,6 +23,25 @@ async function statement(options: { badDate?: boolean; pages?: number; scanned?:
   return Buffer.from(await pdf.save());
 }
 
+test('imports a PDF when newer iterator and promise APIs are unavailable', async ({ page }) => {
+  let workerPatched = false;
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'Iterator', { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(Promise, 'withResolvers', { value: undefined, configurable: true, writable: true });
+  });
+  await page.route('**/assets/pdf.worker*', async route => {
+    workerPatched = true;
+    const response = await route.fetch();
+    const code = await response.text();
+    await route.fulfill({ response, body: `globalThis.Iterator = undefined; Promise.withResolvers = undefined;\n${code}` });
+  });
+  await page.goto('/');
+  await page.getByLabel('Choose your OPay PDF').setInputFiles({ name: 'statement.pdf', mimeType: 'application/pdf', buffer: await statement() });
+  await expect(page.getByRole('heading', { name: 'Your money story' })).toBeVisible();
+  await expect(page.getByText('2 pages read · Printed totals: passed')).toBeVisible();
+  expect(workerPatched).toBe(true);
+});
+
 test('a multi-page PDF stays local, preserves duplicates, and downloads an individual PNG', async ({ page, context }) => {
   const requests: { url: string; method: string }[] = [];
   context.on('request', request => requests.push({ url: request.url(), method: request.method() }));
