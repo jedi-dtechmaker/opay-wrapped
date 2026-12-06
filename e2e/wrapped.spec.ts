@@ -50,12 +50,23 @@ test('a multi-page PDF stays local, preserves duplicates, and downloads an indiv
   expect(errors).toEqual([]);
 });
 
-test('malformed rows cannot be exported as a complete story', async ({ page }) => {
+test('malformed rows can be downloaded with an incomplete recap warning', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
   await page.getByLabel('Choose your OPay PDF').setInputFiles({ name: 'malformed.pdf', mimeType: 'application/pdf', buffer: await statement({ badDate: true }) });
-  await expect(page.getByRole('alert')).toContainText('may be incomplete');
-  await expect(page.getByRole('button', { name: /see my stories/i })).toBeDisabled();
-  await expect(page.getByText(/listed transactions do not reconcile/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /see my stories/i })).toBeEnabled();
+  await page.getByRole('button', { name: /see my stories/i }).click();
+  await expect(page.getByText(/some transactions may not have been detected/i)).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Recap chapter 1', exact: true })).not.toContainText('may not have been detected');
+  for (let chapter = 0; chapter < 8; chapter++) {
+    await page.getByLabel('Choose a story').selectOption(String(chapter));
+    const content = page.getByRole('article', { name: `Recap chapter ${chapter + 1}`, exact: true }).locator('.poster-content');
+    expect(await content.evaluate(element => element.scrollHeight <= element.clientHeight + 1), `Chapter ${chapter + 1} must fit in the portrait`).toBe(true);
+  }
+  await page.getByLabel('Choose a story').selectOption('0');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download this story ↓' }).click();
+  expect((await download).suggestedFilename()).toBe('opay-wrapped-story-1.png');
 });
 
 test('rejects scanned PDFs with a useful error', async ({ page }) => {

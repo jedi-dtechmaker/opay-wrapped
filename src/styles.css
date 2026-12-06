@@ -377,3 +377,7 @@ td:nth-child(2) { min-width: 230px; max-width: 350px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; }
 }
+
+.story-quality-note { margin: 24px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.story-quality-note details { margin-top: 6px; }
+.story-quality-note summary { cursor: pointer; }

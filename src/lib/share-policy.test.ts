@@ -19,10 +19,10 @@ describe('sharing a recap with a printed-summary difference', () => {
     expect(report.quality.reconciliation).toBe('failed');
   });
 
-  it.each(['debit_count', 'credit_count'] as const)('blocks when %s is missing', field => {
+  it.each(['debit_count', 'credit_count'] as const)('identifies incomplete reports when %s is missing', field => {
     const report = summaryDifferenceReport();
     report.quality.summary_checks![0][field].printed = null;
-    expect(getSharePolicy(report)).toBe('blocked');
+    expect(getSharePolicy(report)).toBe('incomplete');
   });
 
   it('accepts a printed zero count without treating it as missing', () => {
@@ -34,30 +34,29 @@ describe('sharing a recap with a printed-summary difference', () => {
     expect(getSharePolicy(report)).toBe('acknowledge_summary_difference');
   });
 
-  it('blocks opposite per-section count errors even when the grand count matches', () => {
+  it('identifies opposite per-section count errors even when the grand count matches', () => {
     const report = summaryDifferenceReport();
     const first = report.quality.summary_checks![0];
     first.credit_count = { printed: 1, extracted: 0 };
     first.money_in = { printed_minor: 0, extracted_minor: 0 };
     report.quality.summary_checks!.push({ section: 'savings', page: 2, money_out: { printed_minor: 0, extracted_minor: 0 }, money_in: { printed_minor: 2000, extracted_minor: 2000 }, debit_count: { printed: 0, extracted: 0 }, credit_count: { printed: 0, extracted: 1 } });
-    expect(getSharePolicy(report)).toBe('blocked');
+    expect(getSharePolicy(report)).toBe('incomplete');
   });
 
-  it.each(['invalid_date', 'page_failed', 'orphan_description', 'count_mismatch', 'section_count_mismatch', 'invalid_total', 'unknown_issue'])('keeps %s blocking even with matching summary counts', code => {
+  it.each(['invalid_date', 'page_failed', 'orphan_description', 'count_mismatch', 'section_count_mismatch', 'invalid_total', 'unknown_issue'])('identifies %s even with matching summary counts', code => {
     const report = summaryDifferenceReport();
     report.quality.warnings.push({ code, message: 'An issue needs review.', page: 1, row: null });
-    expect(getSharePolicy(report)).toBe('blocked');
-    expect(() => createShareImage(report, false, { acknowledgeSummaryDifference: true })).toThrow(/Resolve parsing and count issues/);
+    expect(getSharePolicy(report)).toBe('incomplete');
   });
 
-  it('blocks mismatches without complete section evidence or coverage', () => {
+  it('identifies incomplete section evidence or coverage', () => {
     for (const mutate of [
       (report: ReturnType<typeof summaryDifferenceReport>) => { delete report.quality.summary_checks; },
       (report: ReturnType<typeof summaryDifferenceReport>) => { report.quality.summary_checks![0].money_in.printed_minor = null; },
       (report: ReturnType<typeof summaryDifferenceReport>) => { report.quality.summary_checks![0].money_in.extracted_minor = 1000; },
     ]) {
       const report = summaryDifferenceReport(); mutate(report);
-      expect(getSharePolicy(report)).toBe('blocked');
+      expect(getSharePolicy(report)).toBe('incomplete');
     }
   });
 

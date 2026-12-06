@@ -141,12 +141,19 @@ describe('individual story PNG exports', () => {
     expect(canvases).toHaveLength(0);
   });
 
-  it('enforces parsing guards and summary acknowledgement for individual stories', () => {
-    const blocked = structuredClone(demoReport);
-    blocked.quality.warnings.push({ page: 1, row: 2, code: 'invalid_date', message: 'A row was excluded.' });
-    expect(() => createStoryImage(blocked, 2, false, { acknowledgeSummaryDifference: true })).toThrow(/Resolve parsing and count issues/);
+  it('requires acknowledgement for printed summary differences', () => {
     expect(() => createStoryImage(summaryDifferenceReport(), 3)).toThrow(/Acknowledge/);
     expect(canvases).toHaveLength(0);
+  });
+
+  it('downloads each incomplete story without including the page notice', () => {
+    const report = structuredClone(demoReport);
+    report.quality.warnings.push({ page: 1, row: 2, code: 'invalid_date', message: 'A row was excluded.' });
+    for (let index = 0; index < STORY_COUNT; index++) {
+      fillText.mockClear();
+      expect(createStoryImage(report, index)).toContain('data:image/png');
+      expect(drawnText()).not.toMatch(/transactions may (?:be missing|not have been detected)/i);
+    }
   });
 
   it('reports an unavailable canvas cleanly', () => {

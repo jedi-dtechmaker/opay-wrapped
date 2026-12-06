@@ -377,7 +377,7 @@ export class StatementAccumulator {
       reconciliation = !this.sectionReconciliationFailed && this.totals.get('in') === insights.total_received_minor && this.totals.get('out') === insights.total_spent_minor ? 'passed' : 'failed';
       if (reconciliation === 'failed') this.warn(null, null, 'totals_mismatch', 'The listed transactions do not reconcile with the printed statement summary.');
     } else this.warn(null, null, 'totals_unverified', 'Printed totals could not be checked automatically. Compare money in and out with your original PDF.');
-    if (this.warningOverflow) this.warnings.push({ page: null, row: null, code: 'warnings_truncated', message: 'Additional parsing issues were omitted from this list. Export is disabled.' });
+    if (this.warningOverflow) this.warnings.push({ page: null, row: null, code: 'warnings_truncated', message: 'Additional parsing issues were omitted from this list. The recap may be incomplete.' });
     return { schema_version: '1.0', account_holder_name: this.accountHolderName, transactions: this.transactions, insights, quality: { status: this.warnings.length ? 'needs_review' : 'ok', pages_processed: this.processed, warnings: this.warnings, reconciliation, summary_checks: this.summaryChecks } };
   }
 }

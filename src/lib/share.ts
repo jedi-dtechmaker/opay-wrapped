@@ -16,7 +16,7 @@ const TAGS = ['YOUR MONEY, REPLAYED', 'THE MONEY WAS MOVING', 'YOU KEPT THE NETW
 export function createStoryImage(report: WrapResult, index: number, demo = false, options: StoryImageOptions = {}): string {
   if (!Number.isInteger(index) || index < 0 || index >= STORY_COUNT || index >= THEMES.length) throw new Error('Choose a valid story to download.');
   const policy = getSharePolicy(report);
-  if (policy === 'blocked') throw new Error('Resolve parsing and count issues before sharing.');
+  if (policy === 'blocked') throw new Error('Choose an account with transactions before sharing.');
   if (policy === 'acknowledge_summary_difference' && !options.acknowledgeSummaryDifference) throw new Error('Acknowledge the printed summary difference before sharing.');
   const canvas = document.createElement('canvas'); canvas.width = WIDTH; canvas.height = HEIGHT;
   const context = canvas.getContext('2d');
@@ -179,7 +179,7 @@ export function createStoryImage(report: WrapResult, index: number, demo = false
   const printedScope = totals.scope === 'wallet' ? 'WALLET ' : totals.scope === 'savings' ? 'SAVINGS ' : '';
   const source = totals.basis === 'printed' ? `TOTALS FROM THE PRINTED ${printedScope}SUMMARY` : 'TOTALS FROM LISTED TRANSACTIONS';
   text(source, LEFT, 1381, 16, muted, 'bold');
-  if (policy === 'acknowledge_summary_difference' || (totals.basis === 'printed' && index !== 1 && index !== 7)) text('DETAILS BASED ON LISTED TRANSACTIONS', LEFT, 1412, 16, dark ? '#ffb67f' : INK, 'bold');
+  if (policy === 'acknowledge_summary_difference' || (totals.basis === 'printed' && (policy === 'incomplete' || (index !== 1 && index !== 7)))) text('DETAILS BASED ON LISTED TRANSACTIONS', LEFT, 1412, 16, dark ? '#ffb67f' : INK, 'bold');
   text(demo ? 'FICTIONAL DEMO STATISTICS' : 'PERSONAL STATEMENT RECAP', LEFT, 1470, 14, muted, 'bold', 450);
   ctx.textAlign = 'right'; text('Built by jedi_dtechmaker', RIGHT, 1470, 14, muted, 'bold', 490); ctx.textAlign = 'left';
   return canvas.toDataURL('image/png');

@@ -47,18 +47,18 @@ describe('printed account totals and independently scoped stories', () => {
   it('retains parsing failures and count failures after selecting an account', () => {
     const report = mixedAccountReport();
     report.quality.warnings.push({ code: 'invalid_amount', message: 'An amount was excluded.', page: 1, row: 8 });
-    expect(getSharePolicy(selectRecapReport(report))).toBe('blocked');
+    expect(getSharePolicy(selectRecapReport(report))).toBe('incomplete');
     report.quality.warnings.pop();
     report.quality.summary_checks![0].debit_count.printed = 2;
-    expect(getSharePolicy(selectRecapReport(report))).toBe('blocked');
+    expect(getSharePolicy(selectRecapReport(report))).toBe('incomplete');
   });
 
   it('blocks unassigned rows and ambiguous duplicate account summaries', () => {
     const unassigned = mixedAccountReport();
     delete unassigned.transactions[0].account_section;
-    expect(getSharePolicy(selectRecapReport(unassigned))).toBe('blocked');
+    expect(getSharePolicy(selectRecapReport(unassigned))).toBe('incomplete');
     const duplicate = summaryDifferenceReport();
     duplicate.quality.summary_checks!.push(structuredClone(duplicate.quality.summary_checks![0]));
-    expect(getSharePolicy(selectRecapReport(duplicate))).toBe('blocked');
+    expect(getSharePolicy(selectRecapReport(duplicate))).toBe('incomplete');
   });
 });

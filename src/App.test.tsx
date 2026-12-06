@@ -58,13 +58,17 @@ describe('private story experience', () => {
     complete(demoReport);
     await waitFor(() => expect(screen.queryByText('Your money story')).not.toBeInTheDocument());
   });
-  it('blocks export for skipped rows even if the user wants to share', async () => {
+  it('allows incomplete stories and shows the notice below the cards', async () => {
     vi.mocked(parseStatement).mockResolvedValue({ ...demoReport, quality: { ...demoReport.quality, status: 'needs_review', warnings: [{ code: 'invalid_date', message: 'A row was excluded.', page: 1, row: 3 }] } });
     render(<App />);
     fireEvent.change(screen.getByLabelText('Choose your OPay PDF'), { target: { files: [new File(['%PDF-'], 'statement.pdf')] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/may be incomplete/);
-    expect(screen.getByRole('checkbox')).toBeDisabled();
-    expect(screen.getByRole('button', { name: /see my stories/i })).toBeDisabled();
+    const button = await screen.findByRole('button', { name: /see my stories/i });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    const notice = screen.getByText(/some transactions may not have been detected/i);
+    expect(notice).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: /recap chapter 1/i })).not.toContainElement(notice);
+    expect(screen.getByRole('button', { name: /download this story/i })).toBeEnabled();
   });
   it('shows the summary comparison and requires a fresh acknowledgement for each import', async () => {
     vi.mocked(parseStatement).mockResolvedValue(summaryDifferenceReport());
