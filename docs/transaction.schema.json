@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OPay Wrapped normalized transaction v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["date", "description", "amount_minor", "category", "type", "source_page", "source_row"],
+  "properties": {
+    "date": { "type": "string", "format": "date" },
+    "description": { "type": "string", "minLength": 1 },
+    "amount_minor": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991, "not": { "const": 0 }, "description": "Signed integer kobo, never floating-point naira." },
+    "category": { "enum": ["transfers", "airtime_data", "bills", "food", "shopping", "transport", "fees", "other", "income"] },
+    "type": { "enum": ["debit", "credit"] },
+    "account_section": { "enum": ["wallet", "savings"], "description": "Optional recognized OPay account section. Wallet and savings recaps are selected separately." },
+    "source_page": { "type": "integer", "minimum": 1 },
+    "source_row": { "type": "integer", "minimum": 1 }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "debit" } } }, "then": { "properties": { "amount_minor": { "maximum": -1 } } } },
+    { "if": { "properties": { "type": { "const": "credit" } } }, "then": { "properties": { "amount_minor": { "minimum": 1 } } } }
+  ]
+}

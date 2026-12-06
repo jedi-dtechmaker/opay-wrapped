@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.git/
+.vercel/
+.agents/
+.codex/
+.aws/
+.env*
+test-results/
+playwright-report/
+coverage/
+**/*.[pP][dD][fF]
+**/*.[xX][lL][sS]
+**/*.[xX][lL][sS][xX]
+**/*.pem
+**/*.key
+*.log

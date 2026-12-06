@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+coverage/
+.env*
+!.env.example
+# Never commit customer statements or extracted financial data.
+*.pdf
+*.xlsx
+wrapped*.json
+private-data/
+public/pdf-assets/
+test-results/
+playwright-report/
+.vercel/
+.agents/
+.codex/
+.aws/
