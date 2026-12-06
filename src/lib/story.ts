@@ -5,6 +5,19 @@ export const STORY_NAMES = ['Your opening scene', 'The money moves', 'Tap, send,
 export const STORY_COUNT = STORY_NAMES.length;
 export const STORY_COLORS = ['#16c7a2', '#24135f', '#ffb67f', '#ff7293', '#9ddbf4'];
 
+/** Explicit descriptions only: a network name or generic recharge does not identify the product. */
+export function connectionSpend(report: WrapResult) {
+  return report.transactions.reduce((totals, tx) => {
+    if (tx.amount_minor >= 0 || tx.category !== 'airtime_data') return totals;
+    const data = /\b(?:data|internet bundle)\b/i.test(tx.description);
+    const airtime = /\bairtime\b/i.test(tx.description);
+    if (data && !airtime) totals.data += -tx.amount_minor;
+    else if (airtime && !data) totals.airtime += -tx.amount_minor;
+    else totals.unspecified += -tx.amount_minor;
+    return totals;
+  }, { data: 0, airtime: 0, unspecified: 0 });
+}
+
 export function recapPeriod(report: WrapResult) {
   const { period_start: start, period_end: end } = report.insights;
   return start && end ? `${dateLabel(start)} – ${dateLabel(end)}` : 'Your statement period';

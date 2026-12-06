@@ -41,7 +41,7 @@ export function WrappedContainer({ report, demo = false, onDownloadStory, onStor
     <div className="story-export-controls">
       <label className="story-select-label">Choose a story<select className="story-select" value={index} onChange={event => go(Number(event.target.value))}>{STORY_NAMES.map((name, n) => <option value={n} key={name}>{String(n + 1).padStart(2, '0')} · {name}</option>)}</select></label>
       {index === 5 && topRecipient(report.transactions) && <label className="story-recipient-privacy"><input type="checkbox" checked={showRecipientName} onChange={event => { setShowRecipientName(event.target.checked); onStoryOptionsChange?.(); }} />Show recipient name in this story image</label>}
-      {onDownloadStory && <button className="button dark" type="button" disabled={downloadDisabled || downloadBusy} onClick={() => onDownloadStory(index, { showRecipientName })}>{downloadBusy ? 'Preparing story image…' : 'Preview this story image ↗'}</button>}
+      {onDownloadStory && <button className="button dark" type="button" disabled={downloadDisabled || downloadBusy} onClick={() => onDownloadStory(index, { showRecipientName })}>{downloadBusy ? 'Preparing story image…' : 'Download this story ↓'}</button>}
       {onDownloadStory && downloadDisabled && !downloadBusy && <p className="story-export-note">Complete the review to export this story.</p>}
     </div>
   </div>;

@@ -42,7 +42,7 @@ export function parseDate(value: string): string {
 const rules: [Category, RegExp][] = [
   ['fees', /\b(fee|fees|levy|stamp duty|service charge|vat)\b/i],
   ['transfers', /\b(transfer|transferred|nip|p2p|owealth|savings?|auto[- ]?save)\b/i],
-  ['airtime_data', /\b(airtime|data bundle|mobile data|recharge|mtn|airtel|glo|9mobile)\b/i],
+  ['airtime_data', /\b(airtime|data|recharge|mtn|airtel|glo|9mobile)\b/i],
   ['bills', /\b(electricity|utility|utilities|dstv|gotv|startimes|ikedc|ekedc|aedc|phcn|water bill)\b/i],
   ['transport', /\b(uber|bolt|taxify|transport|bus fare|fuel|petrol|diesel)\b/i],
   ['food', /\b(restaurant|food|cafe|coffee|chicken republic|kilimanjaro|grocer(?:y|ies)|supermarket)\b/i],

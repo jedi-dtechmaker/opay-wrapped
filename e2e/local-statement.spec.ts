@@ -22,9 +22,11 @@ test('opens a supplied private OPay statement without uploading it', async ({ pa
   if (process.env.OPAY_EXPECT_SUMMARY_REVIEW === '1') {
     await expect(page.getByRole('heading', { name: 'Review your recap source.' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'I understand headline totals use the printed summary and detailed insights use the listed transactions.' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Preview share image ↗' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'See my stories ↗' })).toBeDisabled();
   }
   if (process.env.OPAY_EXPECT_RECIPIENT === '1') {
+    await page.locator('.review-checkbox input').check();
+    await page.getByRole('button', { name: 'See my stories ↗' }).click();
     await page.getByLabel('Choose a story').selectOption('5');
     const poster = page.getByRole('article', { name: 'Recap chapter 6', exact: true });
     // Check recognition as a boolean; never read, snapshot, or log the private name.

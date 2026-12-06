@@ -42,6 +42,7 @@ export type Insights = {
 };
 export type WrapResult = {
   schema_version: '1.0';
+  account_holder_name?: string;
   transactions: Transaction[];
   insights: Insights;
   /** Presentation selects one account; transaction-derived insights remain exact. */

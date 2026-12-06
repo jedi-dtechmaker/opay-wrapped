@@ -16,9 +16,15 @@ describe('private story experience', () => {
     await user.click(screen.getByRole('button', { name: /take a look with demo/i }));
     expect(screen.getByText('SYNTHETIC DEMO DATA')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeDisabled();
     await user.click(screen.getByRole('checkbox'));
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: /see my stories/i }));
+    expect(screen.getByText('THE MONEY STORY OF Tomi Bello')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /download this story/i })).toBeEnabled();
+    expect(screen.queryByText('One last look.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /back to review/i }));
+    expect(screen.getByText('One last look.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear statement' }));
     expect(screen.getByRole('heading', { name: /your money. wrapped./i })).toBeInTheDocument();
   });
@@ -58,7 +64,7 @@ describe('private story experience', () => {
     fireEvent.change(screen.getByLabelText('Choose your OPay PDF'), { target: { files: [new File(['%PDF-'], 'statement.pdf')] } });
     expect(await screen.findByRole('alert')).toHaveTextContent(/may be incomplete/);
     expect(screen.getByRole('checkbox')).toBeDisabled();
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeDisabled();
   });
   it('shows the summary comparison and requires a fresh acknowledgement for each import', async () => {
     vi.mocked(parseStatement).mockResolvedValue(summaryDifferenceReport());
@@ -72,13 +78,13 @@ describe('private story experience', () => {
     expect(comparison).toHaveTextContent('₦12');
     expect(comparison).toHaveTextContent('Difference₦2');
     expect(screen.getByRole('checkbox')).toBeEnabled();
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox'));
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Clear statement' }));
     fireEvent.change(screen.getByLabelText('Choose your OPay PDF'), { target: { files: [new File(['%PDF-'], 'next.pdf')] } });
     expect(await screen.findByRole('checkbox')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: /preview share image/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /see my stories/i })).toBeDisabled();
   });
   it('renders the sample insight card consistently', () => {
     const { container } = render(<InsightCard eyebrow="Money out" title="₦12,500" detail="Gross debits, including transfers." />);

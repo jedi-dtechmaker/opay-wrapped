@@ -1,7 +1,7 @@
 import { categoryLabel, money, monthLabel } from './format';
 import { getRecapTotals } from './recap';
 import { maskRecipientName, topRecipient } from './recipients';
-import { activityRhythm, categoryPlaylist, compactMoney, moneyPersona, recapEdition, recapPeriod, STORY_COLORS, STORY_COUNT } from './story';
+import { categoryPlaylist, compactMoney, connectionSpend, moneyPersona, recapEdition, recapPeriod, STORY_COUNT } from './story';
 import { getSharePolicy } from './share-policy';
 import type { WrapResult } from './types';
 
@@ -12,7 +12,7 @@ const INK = '#211451', TEAL = '#12c7a1', LIME = '#caff55';
 const THEMES = ['purple', 'mint', 'night', 'mint', 'purple', 'mint', 'peach', 'night'] as const;
 const TAGS = ['YOUR MONEY, REPLAYED', 'THE MONEY WAS MOVING', 'YOU KEPT THE NETWORK BUSY', 'WHERE IT ALL WENT', 'THE PLOT TWIST', 'YOUR FAVOURITE MONEY MOVE', 'YOUR MONEY PERSONALITY', 'THAT’S A WRAP'];
 
-/** Only aggregate values and an explicitly opted-in recipient name enter the canvas. */
+/** The chosen account holder name, aggregate values, and optionally a recipient name enter the canvas. */
 export function createStoryImage(report: WrapResult, index: number, demo = false, options: StoryImageOptions = {}): string {
   if (!Number.isInteger(index) || index < 0 || index >= STORY_COUNT || index >= THEMES.length) throw new Error('Choose a valid story to download.');
   const policy = getSharePolicy(report);
@@ -74,6 +74,7 @@ export function createStoryImage(report: WrapResult, index: number, demo = false
   text('opay', 134, 98, 34, foreground, 'bold');
   ctx.textAlign = 'right'; text(`${recapEdition(report)}  ·  ${String(index + 1).padStart(2, '0')}/${String(STORY_COUNT).padStart(2, '0')}`, RIGHT, 94, 15, foreground, 'bold'); ctx.textAlign = 'left';
   rule(143);
+  if (report.account_holder_name) text(`THE MONEY STORY OF ${report.account_holder_name}`, LEFT, 177, 18, muted, 'bold');
   ctx.font = 'bold 16px Arial, sans-serif';
   block(LEFT, 195, Math.min(CONTENT_WIDTH, ctx.measureText(TAGS[index]).width + 38), 42, index === 2 ? LIME : index === 4 ? '#ffb67f' : TEAL, 21);
   text(TAGS[index], LEFT + 19, 222, 16, INK, 'bold');
@@ -104,10 +105,14 @@ export function createStoryImage(report: WrapResult, index: number, demo = false
     case 2: {
       text('Tap. Send. Repeat.', LEFT, 365, 75, foreground, 'bold');
       stat(insights.transaction_count.toLocaleString('en-NG'), 'TRANSACTIONS IN THIS PERIOD', 566, LIME, 124);
-      paragraph('All those little money moves.\nThey added up to quite a storyline.', 740);
-      const rhythm = activityRhythm(report), gap = 12, barWidth = (CONTENT_WIDTH - (rhythm.length - 1) * gap) / rhythm.length;
-      rhythm.forEach((height, n) => { const barHeight = Math.max(14, height * 190); block(LEFT + n * (barWidth + gap), 1230 - barHeight, barWidth, barHeight, STORY_COLORS[n % STORY_COLORS.length], barWidth / 2); });
-      text('YOUR THUMBS DESERVE A HOLIDAY.', LEFT, 1295, 25, foreground, 'bold');
+      paragraph('And the connection stayed connecting!', 720);
+      const connection = connectionSpend(report);
+      block(LEFT, 790, CONTENT_WIDTH, 350, TEAL, 32);
+      text('DATA SPEND', LEFT + 35, 860, 22, INK, 'bold');
+      text(money(connection.data), LEFT + 35, 930, 55, INK, 'bold', CONTENT_WIDTH - 70);
+      text('AIRTIME SPEND', LEFT + 35, 1015, 22, INK, 'bold');
+      text(money(connection.airtime), LEFT + 35, 1085, 55, INK, 'bold', CONTENT_WIDTH - 70);
+      paragraph(`From explicitly identified purchases in listed transactions.${connection.unspecified ? ` ${money(connection.unspecified)} in ambiguous airtime/data purchases is excluded.` : ''}`, 1200, CONTENT_WIDTH, 23);
       break;
     }
     case 3: {
@@ -176,7 +181,7 @@ export function createStoryImage(report: WrapResult, index: number, demo = false
   text(source, LEFT, 1381, 16, muted, 'bold');
   if (policy === 'acknowledge_summary_difference' || (totals.basis === 'printed' && index !== 1 && index !== 7)) text('DETAILS BASED ON LISTED TRANSACTIONS', LEFT, 1412, 16, dark ? '#ffb67f' : INK, 'bold');
   text(demo ? 'FICTIONAL DEMO STATISTICS' : 'PERSONAL STATEMENT RECAP', LEFT, 1470, 14, muted, 'bold', 450);
-  ctx.textAlign = 'right'; text('UNOFFICIAL · NOT AN ACCOUNT STATEMENT', RIGHT, 1470, 14, muted, 'bold', 490); ctx.textAlign = 'left';
+  ctx.textAlign = 'right'; text('Built by jedi_dtechmaker', RIGHT, 1470, 14, muted, 'bold', 490); ctx.textAlign = 'left';
   return canvas.toDataURL('image/png');
 }
 

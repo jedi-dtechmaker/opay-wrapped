@@ -20,6 +20,28 @@ function tx(y: number, date: string, debit: string, credit: string, descriptions
 }
 
 describe('OPay wallet and savings export layout', () => {
+  it('reads an explicitly labelled account holder name above the table', () => {
+    const parser = new StatementAccumulator();
+    parser.addPage([span('Account Name: Tomi Bello', 51, 730), ...summary('10.00', '0.00', 1, 0), ...head(), ...tx(560, '01 Dec 2026', '10.00', '--', ['Food'])], 1);
+    expect(parser.finish().account_holder_name).toBe('Tomi Bello');
+  });
+
+  it.each([
+    [span('Account Name', 51, 730), span('Tomi Bello', 120, 730), span('Account Number', 300, 730), span('0123456789', 400, 730)],
+    [span('Name', 51, 730), span(':', 78, 730), span('Tomi Bello', 90, 730), span('Phone Number', 300, 730), span('08012345678', 400, 730)],
+    [span('Account', 51, 730), span('Name', 80, 730), span('Account Number', 300, 730), span('Tomi Bello', 51, 718), span('0123456789', 300, 718)],
+    [span('Account Number', 51, 730), span('Customer Name', 300, 730), span('0123456789', 51, 718), span('Tomi Bello', 300, 718)],
+  ])('reads names from account details split across PDF text items', (...details) => {
+    const parser = new StatementAccumulator();
+    parser.addPage([...details, ...summary('10.00', '0.00', 1, 0), ...head(), ...tx(560, '01 Dec 2026', '10.00', '--', ['Food'])], 1);
+    expect(parser.finish().account_holder_name).toBe('Tomi Bello');
+  });
+
+  it('does not mistake transaction names or other account details for the holder', () => {
+    const parser = new StatementAccumulator();
+    parser.addPage([span('Name', 51, 730), span('Account Number', 300, 730), span('0123456789', 300, 718), ...summary('10.00', '0.00', 1, 0), ...head(), ...tx(560, '01 Dec 2026', '10.00', '--', ['Name: Ada Okafor'])], 1);
+    expect(parser.finish().account_holder_name).toBeUndefined();
+  });
   it('reads named-month dates, split currency headers, and headerless continuation pages', () => {
     const parser = new StatementAccumulator();
     parser.addPage([...summary('10.00', '20.00', 1, 1), ...head(), ...tx(560, '01 Dec 2026', '10.00', '--', ['MTN airtime', 'bundle'])], 1);

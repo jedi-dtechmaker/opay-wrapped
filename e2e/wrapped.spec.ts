@@ -23,7 +23,7 @@ async function statement(options: { badDate?: boolean; pages?: number; scanned?:
   return Buffer.from(await pdf.save());
 }
 
-test('a multi-page PDF stays local, preserves duplicates, and exports a previewed PNG', async ({ page, context }) => {
+test('a multi-page PDF stays local, preserves duplicates, and downloads an individual PNG', async ({ page, context }) => {
   const requests: { url: string; method: string }[] = [];
   context.on('request', request => requests.push({ url: request.url(), method: request.method() }));
   await context.route('**/*', route => route.request().url().startsWith('http://127.0.0.1:4173/') ? route.continue() : route.abort());
@@ -37,12 +37,10 @@ test('a multi-page PDF stays local, preserves duplicates, and exports a previewe
   await page.getByText('Review extracted transactions (3)').click();
   await expect(page.locator('tbody tr')).toHaveCount(3);
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Preview share image ↗' }).click();
-  const image = page.getByRole('img', { name: /preview of .* story image/i });
-  await expect(image).toBeVisible();
-  expect(await image.evaluate((element: HTMLImageElement) => [element.naturalWidth, element.naturalHeight])).toEqual([1080, 1528]);
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
+  await page.getByLabel('Choose a story').selectOption('7');
   const download = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Download PNG' }).click();
+  await page.getByRole('button', { name: 'Download this story ↓' }).click();
   const downloaded = await download;
   expect(downloaded.suggestedFilename()).toBe('opay-wrapped-story-8.png');
   await downloaded.saveAs('/tmp/opay-wrapped-share.png');
@@ -56,7 +54,7 @@ test('malformed rows cannot be exported as a complete story', async ({ page }) =
   await page.goto('/');
   await page.getByLabel('Choose your OPay PDF').setInputFiles({ name: 'malformed.pdf', mimeType: 'application/pdf', buffer: await statement({ badDate: true }) });
   await expect(page.getByRole('alert')).toContainText('may be incomplete');
-  await expect(page.getByRole('button', { name: /preview share image/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /see my stories/i })).toBeDisabled();
   await expect(page.getByText(/listed transactions do not reconcile/)).toBeVisible();
 });
 
@@ -84,6 +82,8 @@ test('demo stories work on a phone and with reduced motion', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: /take a look with demo/i }).click();
+  await page.locator('.review-checkbox input').check();
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
   await page.getByRole('button', { name: 'Next story →' }).click();
   await expect(page.getByRole('heading', { name: /the money was moving/i })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -94,6 +94,8 @@ test('all eight portrait chapters fit narrow phones and can be selected and repl
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
   await page.getByRole('button', { name: /take a look with demo/i }).click();
+  await page.locator('.review-checkbox input').check();
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
   for (let chapter = 1; chapter <= 8; chapter++) {
     await page.getByLabel('Choose a story').selectOption(String(chapter - 1));
     const poster = page.getByRole('article', { name: `Recap chapter ${chapter}`, exact: true });
@@ -111,6 +113,8 @@ test('an explicitly revealed 80-character recipient name fits a narrow portrait'
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
   await page.getByLabel('Choose your OPay PDF').setInputFiles({ name: 'long-name.pdf', mimeType: 'application/pdf', buffer: await statement({ recipientName: name }) });
+  await page.locator('.review-checkbox input').check();
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
   await page.getByLabel('Choose a story').selectOption('5');
   const poster = page.getByRole('article', { name: 'Recap chapter 6', exact: true });
   await expect(poster.locator('.recipient-name-block strong')).toHaveText('A. A. A. A. A.');

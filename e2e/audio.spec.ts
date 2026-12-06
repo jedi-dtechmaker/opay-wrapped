@@ -24,13 +24,14 @@ test('sound starts only after a click, plays reveal/preview cues, and stops on m
   await page.goto('/');
   await page.getByRole('button', { name: /take a look with demo/i }).click();
   expect((await stats()).created).toBe(0);
+  await page.locator('.review-checkbox input').check();
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
   await page.getByRole('button', { name: 'Turn sound on' }).click();
   await expect(page.getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(state).toBe('running');
   await page.getByRole('button', { name: 'Next story →' }).click();
   await expect.poll(async () => (await stats()).frequencies.includes(587.32)).toBe(true);
-  await page.locator('.review-checkbox input').check();
-  await page.getByRole('button', { name: 'Preview this story image ↗' }).click();
+  await page.getByRole('button', { name: 'Download this story ↓' }).click();
   await expect.poll(async () => (await stats()).frequencies.includes(783.99)).toBe(true);
   await page.getByRole('button', { name: 'Mute sound' }).click();
   await expect.poll(state).toBe('suspended');
@@ -45,6 +46,8 @@ test('sound starts only after a click, plays reveal/preview cues, and stops on m
   await expect.poll(state).toBe('closed');
   expect((await stats()).closed).toBe(1);
   await page.getByRole('button', { name: /take a look with demo/i }).click();
+  await page.locator('.review-checkbox input').check();
+  await page.getByRole('button', { name: 'See my stories ↗' }).click();
   await expect(page.getByRole('button', { name: 'Turn sound on' })).toHaveAttribute('aria-pressed', 'false');
   expect((await stats()).created).toBe(1);
 });

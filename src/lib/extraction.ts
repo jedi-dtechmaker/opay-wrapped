@@ -23,6 +23,42 @@ const aliases: Record<string, Field> = {
 const normal = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const text = (line: Line) => line.spans.map(span => span.text).join(' ').replace(/\s+/g, ' ').trim();
 
+// Account details are often arranged as labels and values in separate PDF text
+// items, sometimes with several fields on the same line or on the line below.
+const nameLabel = /(?:^|\s)(?:account\s*(?:holder(?:\s*name)?|name)|customer\s*name|name)\b\s*[:：-]?\s*/i;
+const nextAccountField = /\s+\b(?:account\s*(?:number|no\.?|type|status)|customer\s*(?:id|number)|phone(?:\s*number)?|mobile(?:\s*number)?|statement\s*(?:period|date)|date\s*(?:range|generated)|address|email|currency)\b\s*[:：-]?/i;
+function validAccountName(value: string): string | undefined {
+  const candidate = value.split(nextAccountField)[0].replace(/^[\s:：-]+|[\s:：-]+$/g, '').replace(/\s+/g, ' ');
+  if (candidate.length > 80 || !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(candidate)) return;
+  const words = candidate.split(/\s+/);
+  if (words.length < 2 || words.length > 8 || /\b(?:account|statement|customer|number|wallet|savings|address|email|phone|balance|summary)\b/i.test(candidate)) return;
+  return candidate;
+}
+
+function accountNameFromHeader(lines: Line[]): string | undefined {
+  for (const [index, line] of lines.entries()) {
+    if (header(line)) break;
+    const content = text(line);
+    const match = nameLabel.exec(content);
+    if (!match) continue;
+    const inline = validAccountName(content.slice(match.index + match[0].length));
+    if (inline) return inline;
+
+    // For a label above its value, read only the value in the same column.
+    const below = lines[index + 1];
+    if (!below || line.y - below.y > Math.max(30, ...line.spans.map(span => span.height * 4))) continue;
+    const labelIndex = line.spans.findIndex(span => /\b(?:name|holder)\b/i.test(span.text));
+    const label = line.spans[labelIndex];
+    if (!label) continue;
+    const preceding = line.spans[labelIndex - 1];
+    const left = preceding && /^(?:account|customer)\s*$/i.test(preceding.text) ? preceding.x : label.x;
+    const otherLabel = line.spans.find(span => span.x > label.x + label.width + 3 && /\b(?:account|customer|phone|mobile|statement|date|address|email|currency)\b/i.test(span.text));
+    const value = below.spans.filter(span => span.x >= left - 4 && (!otherLabel || span.x < otherLabel.x - 2)).map(span => span.text).join(' ');
+    const candidate = validAccountName(value);
+    if (candidate) return candidate;
+  }
+}
+
 export function groupLines(spans: TextSpan[]): Line[] {
   // Sort once and scan. Avoid O(n²) searches for large pages.
   const sorted = [...spans].filter(s => s.text.trim()).sort((a, b) => b.y - a.y || a.x - b.x);
@@ -87,6 +123,7 @@ type DescriptionBlock = { parts: string[]; top: number; bottom: number; height: 
 type OpaySummary = { totals: Map<'in' | 'out', number>; counts: Map<'debit' | 'credit', number>; start: number; section: 'wallet' | 'savings'; page: number };
 
 export class StatementAccumulator {
+  private accountHolderName: string | undefined;
   private transactions: Transaction[] = [];
   private warnings: ParseWarning[] = [];
   private totals = new Map<'in' | 'out', number>();
@@ -258,6 +295,8 @@ export class StatementAccumulator {
     if (spans.length > 50_000) { this.warn(page, null, 'complex_page', 'This page exceeds the text complexity limit.'); return; }
     const lines = groupLines(spans);
     if (!lines.length) { this.warn(page, null, 'no_text', 'This page has no selectable text; local OCR may be needed.'); return; }
+    // The first page contains account details; later pages can begin with rows.
+    if (page === 1) this.accountHolderName = accountNameFromHeader(lines);
     const headers = lines.map((line, index) => ({ columns: header(line), index })).filter(item => item.columns !== null);
     const opayHeader = headers.find(item => opayColumns(item.columns!));
     if (opayHeader) {
@@ -339,6 +378,6 @@ export class StatementAccumulator {
       if (reconciliation === 'failed') this.warn(null, null, 'totals_mismatch', 'The listed transactions do not reconcile with the printed statement summary.');
     } else this.warn(null, null, 'totals_unverified', 'Printed totals could not be checked automatically. Compare money in and out with your original PDF.');
     if (this.warningOverflow) this.warnings.push({ page: null, row: null, code: 'warnings_truncated', message: 'Additional parsing issues were omitted from this list. Export is disabled.' });
-    return { schema_version: '1.0', transactions: this.transactions, insights, quality: { status: this.warnings.length ? 'needs_review' : 'ok', pages_processed: this.processed, warnings: this.warnings, reconciliation, summary_checks: this.summaryChecks } };
+    return { schema_version: '1.0', account_holder_name: this.accountHolderName, transactions: this.transactions, insights, quality: { status: this.warnings.length ? 'needs_review' : 'ok', pages_processed: this.processed, warnings: this.warnings, reconciliation, summary_checks: this.summaryChecks } };
   }
 }

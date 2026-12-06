@@ -3,7 +3,7 @@ import { summaryDifferenceReport } from '../test-fixtures';
 import { demoReport } from './demo';
 import { generateInsights } from './domain';
 import { createShareImage, createStoryImage } from './share';
-import { STORY_COUNT } from './story';
+import { connectionSpend, STORY_COUNT } from './story';
 import type { WrapResult } from './types';
 
 let fillText: ReturnType<typeof vi.fn>, canvases: HTMLCanvasElement[];
@@ -63,6 +63,24 @@ describe('individual story PNG exports', () => {
     expect(drawnText()).toContain('Ada Okafor');
     expect(drawnText()).not.toContain('0123456789');
     expect(drawnText()).not.toContain('private narration');
+  });
+
+  it('includes the chosen owner name and separate connection totals in the image', () => {
+    createStoryImage(demoReport, 2);
+    expect(drawnText()).toContain('THE MONEY STORY OF Tomi Bello');
+    expect(drawnText()).toContain('DATA SPEND');
+    expect(drawnText()).toContain('₦12,000');
+    expect(drawnText()).toContain('AIRTIME SPEND');
+    expect(drawnText()).toContain('₦21,000');
+  });
+
+  it('excludes ambiguous recharges and credits from the separate connection totals', () => {
+    const report = structuredClone(demoReport);
+    const sample = report.transactions.find(tx => tx.description === 'MTN airtime')!;
+    report.transactions.push({ ...sample, description: 'MTN recharge', amount_minor: -50000 });
+    report.transactions.push({ ...sample, description: 'MTN airtime data bundle', amount_minor: -20000 });
+    report.transactions.push({ ...sample, description: 'MTN data bundle refund', amount_minor: 10000, type: 'credit' });
+    expect(connectionSpend(report)).toEqual({ data: 1200000, airtime: 2100000, unspecified: 70000 });
   });
 
   it('renders an honest empty-recipient state without inferring names', () => {
